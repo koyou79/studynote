@@ -26,3 +26,15 @@ export type StudyLog = {
   mom_book: string | null;
   updated_at?: string;
 };
+
+export type MonthlyReport = {
+  id: string;
+  user_id?: string;
+  ym: string; // YYYY-MM
+  title: string;
+  grade: string | null;
+  course: string | null;
+  written_on: string; // YYYY-MM-DD
+  body: string;
+  updated_at?: string;
+};

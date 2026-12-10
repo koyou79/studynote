@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CHILD_NAME, SUBJECTS, type StudyLog, type SubjectEntry, type SubjectKey } from "@/lib/types";
+import { CHILD_NAME, SUBJECTS, type MonthlyReport, type StudyLog, type SubjectEntry, type SubjectKey } from "@/lib/types";
+import Reports from "@/components/Reports";
 
 /* ───────── 날짜 도우미 (기기 시간대 기준) ───────── */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -41,12 +42,14 @@ export default function StudyNote({
   avatar,
   name,
   initialLogs,
+  initialReports,
 }: {
   userId: string;
   email: string;
   avatar: string | null;
   name: string;
   initialLogs: StudyLog[];
+  initialReports: MonthlyReport[];
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [logs, setLogs] = useState<Record<string, StudyLog>>(() =>
@@ -57,6 +60,7 @@ export default function StudyNote({
   const [month, setMonth] = useState<Date | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [me, setMe] = useState<{ x: number; y: number } | null>(null);
+  const [tab, setTab] = useState<"portfolio" | "reports">("portfolio");
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const latest = useRef(logs);
   latest.current = logs;
@@ -67,6 +71,9 @@ export default function StudyNote({
     setToday(t);
     setSel(t);
     setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    try {
+      if (localStorage.getItem("sn-tab") === "reports") setTab("reports");
+    } catch {}
   }, []);
 
   /* 다른 기기에서 고친 내용 반영 */
@@ -221,6 +228,33 @@ export default function StudyNote({
           </p>
         </header>
 
+        <nav className="tabs" role="tablist">
+          {(
+            [
+              ["portfolio", "포트폴리오"],
+              ["reports", "한달진행기록"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => {
+                setTab(k);
+                try {
+                  localStorage.setItem("sn-tab", k);
+                } catch {}
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {tab === "reports" ? (
+          <Reports supabase={supabase} userId={userId} logs={logs} initialReports={initialReports} today={today} />
+        ) : (
+        <>
         {/* 달력 */}
         <section className="cal" aria-label="달력">
           <div className="calhd">
@@ -458,6 +492,8 @@ export default function StudyNote({
           </div>
           <p className="foot">* 일평균은 지난 주는 7일, 이번 주는 오늘까지 지난 날 수로 나눠요.</p>
         </section>
+        </>
+        )}
       </div>
 
       {me && (
