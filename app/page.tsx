@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient, isConfigured } from "@/lib/supabase/server";
 import StudyNote from "@/components/StudyNote";
-import type { MonthlyReport, StudyLog } from "@/lib/types";
+import type { Book, MonthlyReport, StudyLog } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +23,10 @@ export default async function Home() {
     .from("monthly_reports")
     .select("id, ym, title, grade, course, written_on, body, updated_at")
     .order("ym", { ascending: false });
+  const { data: books } = await supabase
+    .from("books")
+    .select("id, lang, title, series, author, publisher, pages, level, isbn, cover_url, status, started_on, read_dates, rating, created_at, updated_at")
+    .limit(5000);
 
   return (
     <StudyNote
@@ -32,6 +36,7 @@ export default async function Home() {
       name={(user.user_metadata?.full_name as string | undefined) ?? user.email ?? ""}
       initialLogs={(data ?? []) as StudyLog[]}
       initialReports={(reports ?? []) as MonthlyReport[]}
+      initialBooks={(books ?? []) as Book[]}
     />
   );
 }

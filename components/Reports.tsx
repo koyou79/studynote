@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CHILD_NAME, SUBJECTS, type MonthlyReport, type StudyLog, type SubjectKey } from "@/lib/types";
+import { CHILD_NAME, SUBJECTS, type Book, type MonthlyReport, type StudyLog, type SubjectKey } from "@/lib/types";
 
 /* ───────── 도우미 ───────── */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -54,8 +54,15 @@ function monthData(ym: string, logs: Record<string, StudyLog>) {
   return { subj, total, avg: total / daysIn(ym), books, memos, recorded };
 }
 
+/* 그 달에 다 읽은 책 */
+const bookLine = (b: Book) => `${b.level ? `[${b.level}] ` : ""}${b.title}${b.series ? `(${b.series})` : ""}`;
+const finishedIn = (ym: string, books: Book[], lang: Book["lang"]) =>
+  books
+    .filter((b) => b.lang === lang && b.read_dates.some((d) => d.startsWith(ym)))
+    .sort((a, b) => (a.read_dates.find((d) => d.startsWith(ym)) ?? "").localeCompare(b.read_dates.find((d) => d.startsWith(ym)) ?? ""));
+
 /* 포트폴리오로 초안 만들기 — 기존 진행글과 같은 순서 */
-function buildDraft(ym: string, logs: Record<string, StudyLog>) {
+function buildDraft(ym: string, logs: Record<string, StudyLog>, books: Book[]) {
   const [, m] = ym.split("-").map(Number);
   const last = daysIn(ym);
   const cur = monthData(ym, logs);
@@ -72,6 +79,11 @@ function buildDraft(ym: string, logs: Record<string, StudyLog>) {
   cur.subj.forEach((s, i) => {
     lines.push(`${i + 1}. ${s.label}${s.total ? ` (총 ${hm(s.total)}, ${s.days}일)` : ""}`);
     lines.push("- ");
+    const fin = s.key === "hangul" ? finishedIn(ym, books, "ko") : s.key === "engbook" ? finishedIn(ym, books, "en") : [];
+    if (fin.length) {
+      lines.push(`- 다 읽은 책 ${fin.length}권${fin.some((b) => b.pages) ? ` (${fin.reduce((a, b) => a + (b.pages ?? 0), 0).toLocaleString()}쪽)` : ""}`);
+      fin.forEach((b) => lines.push(bookLine(b)));
+    }
     lines.push("");
   });
   let n = cur.subj.length + 1;
@@ -91,12 +103,14 @@ export default function Reports({
   supabase,
   userId,
   logs,
+  books,
   initialReports,
   today,
 }: {
   supabase: SupabaseClient;
   userId: string;
   logs: Record<string, StudyLog>;
+  books: Book[];
   initialReports: MonthlyReport[];
   today: string;
 }) {
@@ -165,7 +179,7 @@ export default function Reports({
       grade: latestMeta?.grade ?? null,
       course: latestMeta?.course ?? null,
       written_on: today,
-      body: useDraft ? buildDraft(newYm, logs) : "",
+      body: useDraft ? buildDraft(newYm, logs, books) : "",
     };
     setReports((rs) => [...rs, r]);
     setView({ kind: "edit", id: r.id });
@@ -369,13 +383,13 @@ export default function Reports({
           {ask === "redraft" ? (
             <span className="askdel">
               지금 쓴 내용이 초안으로 바뀌어요.
-              <button className="del" onClick={() => (patch(r.id, { body: buildDraft(r.ym, logs) }), setAsk(""))}>
+              <button className="del" onClick={() => (patch(r.id, { body: buildDraft(r.ym, logs, books) }), setAsk(""))}>
                 바꾸기
               </button>
               <button onClick={() => setAsk("")}>취소</button>
             </span>
           ) : (
-            <button className="ghost sm" onClick={() => (r.body.trim() ? setAsk("redraft") : patch(r.id, { body: buildDraft(r.ym, logs) }))}>
+            <button className="ghost sm" onClick={() => (r.body.trim() ? setAsk("redraft") : patch(r.id, { body: buildDraft(r.ym, logs, books) }))}>
               포트폴리오로 초안 채우기
             </button>
           )}
@@ -431,6 +445,25 @@ export default function Reports({
               </ul>
             </div>
           ))}
+        {(["ko", "en"] as const).map((lg) => {
+          const fin = finishedIn(r.ym, books, lg);
+          if (!fin.length) return null;
+          return (
+            <div key={lg} className="refgrp">
+              <h4>다 읽은 {lg === "ko" ? "한글책" : "영어책"} {fin.length}권</h4>
+              <ul>
+                {fin.map((b) => (
+                  <li key={b.id}>
+                    <button aria-label="본문에 넣기" onClick={() => insertLine(r.id, bookLine(b))}>
+                      ＋
+                    </button>
+                    {bookLine(b)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
         {md.books.length > 0 && (
           <div className="refgrp">
             <h4>엄마독서</h4>

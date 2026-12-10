@@ -38,3 +38,36 @@ export type MonthlyReport = {
   body: string;
   updated_at?: string;
 };
+
+export type BookLang = "ko" | "en";
+export type BookStatus = "reading" | "done" | "stopped";
+
+export type Book = {
+  id: string;
+  user_id?: string;
+  lang: BookLang;
+  title: string;
+  series: string | null;
+  author: string | null;
+  publisher: string | null;
+  pages: number | null;
+  level: string | null;
+  isbn: string | null;
+  cover_url: string | null;
+  status: BookStatus;
+  started_on: string | null;
+  read_dates: string[]; // 다 읽은 날짜들 (횟수 = 개수)
+  rating: number | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type BookHit = {
+  title: string;
+  author: string | null;
+  publisher: string | null;
+  pages: number | null;
+  isbn: string | null;
+  cover: string | null;
+  source: "google" | "openlibrary";
+};
