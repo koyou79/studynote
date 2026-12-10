@@ -134,6 +134,19 @@ export default function StudyNote({
     clearTimeout(timers.current[date]);
     timers.current[date] = setTimeout(() => flush(date), 700);
   }
+  /* 읽은책목록 → 포트폴리오: 그 날 한글/영어책읽기에 시간 더하고 제목 적기 */
+  function logReading(date: string, key: SubjectKey, min: number, line: string) {
+    edit(date, (l) => {
+      const e = l.subjects?.[key] ?? {};
+      const text = e.text?.trim() ?? "";
+      const nextText = text.includes(line) ? text : [text, line].filter(Boolean).join("\n");
+      return {
+        ...l,
+        subjects: { ...l.subjects, [key]: { ...e, skip: false, min: (e.skip ? 0 : e.min ?? 0) + min || null, text: nextText } },
+      };
+    });
+  }
+
   const editSubject = (key: SubjectKey, f: (e: SubjectEntry) => SubjectEntry) =>
     edit(sel, (l) => ({ ...l, subjects: { ...l.subjects, [key]: f(l.subjects?.[key] ?? {}) } }));
 
@@ -260,7 +273,7 @@ export default function StudyNote({
         {tab === "reports" ? (
           <Reports supabase={supabase} userId={userId} logs={logs} books={books} initialReports={initialReports} today={today} />
         ) : tab === "books" ? (
-          <Books supabase={supabase} userId={userId} books={books} setBooks={setBooks} today={today} />
+          <Books supabase={supabase} userId={userId} books={books} setBooks={setBooks} today={today} onLog={logReading} />
         ) : (
         <>
         {/* 달력 */}

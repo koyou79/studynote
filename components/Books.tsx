@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Book, BookHit, BookLang, BookStatus } from "@/lib/types";
+import type { Book, BookHit, BookLang, BookStatus, SubjectKey } from "@/lib/types";
 
 const LANGS: { id: BookLang; label: string }[] = [
   { id: "ko", label: "한글책" },
@@ -71,6 +71,7 @@ const Stars = ({ n }: { n: number | null }) => (
 );
 
 type Draft = Book & { _new?: boolean };
+type LogDraft = { on: boolean; date: string; min: number };
 
 export default function Books({
   supabase,
@@ -78,12 +79,14 @@ export default function Books({
   books,
   setBooks,
   today,
+  onLog,
 }: {
   supabase: SupabaseClient;
   userId: string;
   books: Book[];
   setBooks: React.Dispatch<React.SetStateAction<Book[]>>;
   today: string;
+  onLog: (date: string, key: SubjectKey, min: number, line: string) => void;
 }) {
   const [lang, setLang] = useState<BookLang>("ko");
   const [view, setView] = useState<"input" | "list">("list");
@@ -97,6 +100,13 @@ export default function Books({
   const [ask, setAsk] = useState(false);
   const [err, setErr] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [lg, setLg] = useState<LogDraft>({ on: true, date: today, min: 0 });
+  const [toast, setToast] = useState("");
+  const open = (d: Draft, logOn: boolean, date?: string) => {
+    setDraft(d);
+    setAsk(false);
+    setLg({ on: logOn, date: date ?? today, min: 0 });
+  };
 
   const mine = books.filter((b) => b.lang === lang);
   const reading = mine.filter((b) => b.status === "reading");
@@ -289,7 +299,7 @@ export default function Books({
               <ul>
                 {reading.map((b) => (
                   <li key={b.id}>
-                    <button className="rinfo" onClick={() => setDraft({ ...b })}>
+                    <button className="rinfo" onClick={() => open({ ...b }, false)}>
                       <Cover src={b.cover_url} title={b.title} />
                       <span>
                         {b.level && <em className="lv">{b.level}</em>}
@@ -299,6 +309,9 @@ export default function Books({
                       </span>
                     </button>
                     <div className="racts">
+                      <button className="ghost sm" onClick={() => open({ ...b }, true)}>
+                        시간 기록
+                      </button>
                       <button className="pri sm" onClick={() => persist({ ...b, status: "done", read_dates: [...b.read_dates, today] })}>
                         다 읽음
                       </button>
@@ -316,7 +329,7 @@ export default function Books({
             <div className="hits">
               <div className="hitshd">
                 <h3>검색 결과 {hits.length}권</h3>
-                <button className="ghost sm" onClick={() => setDraft(blank({ title: q.trim() }))}>
+                <button className="ghost sm" onClick={() => open(blank({ title: q.trim() }), true)}>
                   찾는 책이 없으면 직접 입력
                 </button>
               </div>
@@ -328,9 +341,7 @@ export default function Books({
                     <li key={i}>
                       <button
                         onClick={() =>
-                          setDraft(
-                            blank({ title: h.title, author: h.author, publisher: h.publisher, pages: h.pages, isbn: h.isbn, cover_url: h.cover })
-                          )
+                          open(blank({ title: h.title, author: h.author, publisher: h.publisher, pages: h.pages, isbn: h.isbn, cover_url: h.cover }), true)
                         }
                       >
                         <Cover src={h.cover} title={h.title} />
@@ -353,7 +364,7 @@ export default function Books({
             </p>
             <p>· 검색에 없는 책은 <b>직접 입력</b>에서 표지를 사진으로 찍어 올릴 수 있어요.</p>
             <p>· 「읽는 중」으로 담은 책은 다 읽어야 쪽수·권수에 들어가요.</p>
-            <button className="ghost sm" onClick={() => setDraft(blank())}>
+            <button className="ghost sm" onClick={() => open(blank(), true)}>
               ＋ 직접 입력
             </button>
           </div>
@@ -410,7 +421,7 @@ export default function Books({
                   </thead>
                   <tbody>
                     {listed.map((b, i) => (
-                      <tr key={b.id} onClick={() => setDraft({ ...b })} className="click">
+                      <tr key={b.id} onClick={() => open({ ...b }, false)} className="click">
                         <td className="num">{listed.length - i}</td>
                         <td>{b.level ?? <span className="dim">–</span>}</td>
                         <td className="cv">
@@ -436,7 +447,7 @@ export default function Books({
               <ul className="bkcards">
                 {listed.map((b, i) => (
                   <li key={b.id}>
-                    <button onClick={() => setDraft({ ...b })}>
+                    <button onClick={() => open({ ...b }, false)}>
                       <Cover src={b.cover_url} title={b.title} />
                       <span className="cinfo">
                         <span className="ctop">
@@ -591,6 +602,31 @@ export default function Books({
               </div>
             )}
 
+            <div className={`logbox${lg.on ? " on" : ""}`}>
+              <label className="logtoggle">
+                <input type="checkbox" checked={lg.on} onChange={(e) => setLg({ ...lg, on: e.target.checked })} />
+                포트폴리오 「{lang === "ko" ? "한글책읽기" : "영어책읽기"}」에도 기록
+              </label>
+              {lg.on && (
+                <div className="logrow">
+                  <input type="date" value={lg.date} aria-label="기록할 날짜" onChange={(e) => e.target.value && setLg({ ...lg, date: e.target.value })} />
+                  <span className="logmin">{lg.min ? `${lg.min >= 60 ? `${Math.floor(lg.min / 60)}시간 ` : ""}${lg.min % 60 ? `${lg.min % 60}분` : ""}` : "시간 없이 제목만"}</span>
+                  <div className="quick">
+                    {[10, 20, 30, 60].map((m) => (
+                      <button key={m} onClick={() => setLg({ ...lg, min: lg.min + m })}>
+                        +{m === 60 ? "1시간" : `${m}분`}
+                      </button>
+                    ))}
+                    {lg.min > 0 && (
+                      <button className="reset" onClick={() => setLg({ ...lg, min: 0 })}>
+                        정정
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="fld">
               <span>평가</span>
               <div className="rate">
@@ -632,6 +668,13 @@ export default function Books({
                   const { _new, ...b } = draft;
                   void _new;
                   if (await persist(b)) {
+                    if (lg.on) {
+                      const line = `${b.level?.trim() ? `[${b.level.trim().toUpperCase()}] ` : ""}${b.title.trim()}`;
+                      onLog(lg.date, lang === "ko" ? "hangul" : "engbook", lg.min, line);
+                      const [, mm, dd] = lg.date.split("-").map(Number);
+                      setToast(`${mm}월 ${dd}일 포트폴리오에 기록했어요`);
+                      setTimeout(() => setToast(""), 3500);
+                    }
                     setDraft(null);
                     setAsk(false);
                   }
@@ -643,6 +686,7 @@ export default function Books({
           </div>
         </div>
       )}
+      {toast && <div className="bktoast" role="status">{toast}</div>}
     </section>
   );
 }
