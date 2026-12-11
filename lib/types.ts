@@ -69,5 +69,5 @@ export type BookHit = {
   pages: number | null;
   isbn: string | null;
   cover: string | null;
-  source: "google" | "openlibrary";
+  source: "kakao" | "google" | "openlibrary";
 };

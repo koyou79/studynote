@@ -4,13 +4,21 @@ import type { BookHit } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-async function get(url: string, ms = 5000) {
+const problems: string[] = [];
+async function get(name: string, url: string, headers: Record<string, string> = {}, ms = 6000) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, next: { revalidate: 86400 } });
-    return r.ok ? await r.json() : null;
-  } catch {
+    const r = await fetch(url, { signal: ctrl.signal, headers, next: { revalidate: 3600 } });
+    if (!r.ok) {
+      console.warn(`[book-lookup] ${name} HTTP ${r.status}`, (await r.text()).slice(0, 300));
+      problems.push(`${name}:${r.status}`);
+      return null;
+    }
+    return await r.json();
+  } catch (e) {
+    console.warn(`[book-lookup] ${name} failed`, String(e));
+    problems.push(`${name}:error`);
     return null;
   } finally {
     clearTimeout(t);
@@ -32,20 +40,41 @@ export async function GET(request: Request) {
   const lang = sp.get("lang") === "en" ? "en" : "ko";
   if (!q) return NextResponse.json({ results: [] });
 
+  problems.length = 0;
   const isIsbn = /^[\d-]{10,17}$/.test(q);
   const gq = isIsbn ? `isbn:${q.replace(/-/g, "")}` : q;
-  const [g, ol] = await Promise.all([
+  const gkey = process.env.GOOGLE_BOOKS_API_KEY;
+  const kakao = process.env.KAKAO_REST_API_KEY;
+  const [k, g, ol] = await Promise.all([
+    kakao
+      ? get("kakao", `https://dapi.kakao.com/v3/search/book?size=20&query=${encodeURIComponent(q)}${isIsbn ? "&target=isbn" : ""}`, {
+          Authorization: `KakaoAK ${kakao}`,
+        })
+      : Promise.resolve(null),
     get(
-      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(gq)}&maxResults=20&printType=books${isIsbn ? "" : `&langRestrict=${lang}`}`
+      "google",
+      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(gq)}&maxResults=20&printType=books${isIsbn || lang === "ko" ? "" : `&langRestrict=${lang}`}${gkey ? `&key=${gkey}` : ""}`
     ),
     lang === "en"
       ? get(
+          "openlibrary",
           `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12&fields=title,author_name,publisher,number_of_pages_median,isbn,cover_i`
         )
       : Promise.resolve(null),
   ]);
 
   const out: BookHit[] = [];
+  for (const d of k?.documents ?? []) {
+    out.push({
+      title: String(d.title ?? "").slice(0, 300),
+      author: (d.authors ?? []).join(", ") || null,
+      publisher: d.publisher || null,
+      pages: null,
+      isbn: String(d.isbn ?? "").split(" ").filter(Boolean).pop() ?? null,
+      cover: https(d.thumbnail) || null,
+      source: "kakao",
+    });
+  }
   for (const it of g?.items ?? []) {
     const v = it.volumeInfo ?? {};
     const ids: { type: string; identifier: string }[] = v.industryIdentifiers ?? [];
@@ -88,5 +117,6 @@ export async function GET(request: Request) {
     }
   }
   const results = [...seen.values()].sort((a, b) => Number(!a.cover) - Number(!b.cover)).slice(0, 24);
-  return NextResponse.json({ results });
+  console.info(`[book-lookup] lang=${lang} q="${q}" results=${results.length} problems=${problems.join(",") || "none"}`);
+  return NextResponse.json({ results, problems: [...problems] });
 }

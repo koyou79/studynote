@@ -92,6 +92,7 @@ export default function Books({
   const [view, setView] = useState<"input" | "list">("list");
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<BookHit[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [searching, setSearching] = useState(false);
   const [sort, setSort] = useState<SortKey>("date");
   const [level, setLevel] = useState<string>("");
@@ -182,8 +183,10 @@ export default function Books({
       const r = await fetch(`/api/book-lookup?lang=${lang}&q=${encodeURIComponent(s)}`);
       const j = await r.json();
       setHits(j.results ?? []);
+      setFailed(!(j.results ?? []).length && (j.problems ?? []).length > 0);
     } catch {
       setHits([]);
+      setFailed(true);
     } finally {
       setSearching(false);
     }
@@ -334,7 +337,11 @@ export default function Books({
                 </button>
               </div>
               {hits.length === 0 ? (
-                <p className="none">찾지 못했어요. 제목을 짧게 하거나, 직접 입력해서 표지 사진을 올려주세요.</p>
+                <p className="none">
+                  {failed
+                    ? "책 검색 서비스가 지금 응답하지 않았어요. 잠시 뒤 다시 검색하거나, 직접 입력해서 표지 사진을 올려주세요."
+                    : "찾지 못했어요. 제목을 짧게 하거나, 직접 입력해서 표지 사진을 올려주세요."}
+                </p>
               ) : (
                 <ul>
                   {hits.map((h, i) => (
