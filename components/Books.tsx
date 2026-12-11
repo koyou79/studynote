@@ -130,7 +130,7 @@ export default function Books({
       cover_url: b.cover_url || null,
       status: b.status,
       started_on: b.started_on,
-      read_dates: [...new Set(b.read_dates)].sort(),
+      read_dates: [...b.read_dates].sort(),
       rating: b.rating,
       updated_at: new Date().toISOString(),
     };

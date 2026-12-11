@@ -83,3 +83,16 @@ export type Scrap = {
   created_at: string;
   updated_at?: string;
 };
+
+export type BestBook = {
+  id: string;
+  grp: string;
+  grp_order: number;
+  rank: number;
+  level: string | null;
+  title: string;
+  author: string | null;
+  votes: number | null;
+  en_level: string | null;
+  en_title: string | null;
+};

@@ -419,3 +419,35 @@ a.tt:hover { text-decoration: underline; text-underline-offset: 3px; text-decora
 .srclink { display: flex; gap: 8px; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid var(--line); color: var(--acc); font-weight: 600; text-decoration: none; font-size: 14.5px; }
 .srclink span { color: var(--sub); font-weight: 400; font-size: 13px; }
 @media (max-width: 520px) { .ssheet .two { grid-template-columns: 1fr; } }
+
+/* ───── 베스트한글책 ───── */
+.bb { margin-top: 16px; }
+.bbgrps { display: flex; flex-wrap: wrap; gap: 6px; }
+.bbgrps button { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--sf); font-weight: 600; font-size: 14px; color: var(--sub); }
+.bbgrps button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+.bbhead { margin: 6px 0 4px; }
+.bbhead .sh { margin: 20px 0 8px; flex-wrap: wrap; }
+.bbhead .sh span { display: inline-flex; align-items: center; gap: 6px; }
+.bbhead .sh b { color: var(--acc); }
+.bbprog { height: 6px; border-radius: 999px; background: var(--ph); overflow: hidden; }
+.bbprog i { display: block; height: 100%; background: var(--acc); border-radius: 999px; transition: width .4s; }
+.bbtools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 12px 0 4px; }
+.bbtools .sq { flex: 1 1 240px; margin: 0; }
+.tg { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--sub); font-weight: 600; cursor: pointer; }
+.tg input { width: 17px; height: 17px; accent-color: var(--acc); }
+.bblist { list-style: none; margin: 10px 0 0; padding: 0; background: var(--sf); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.bblist li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.bblist li:first-child { border-top: 0; }
+.bblist .rk { flex: none; width: 30px; text-align: right; font: 700 15px var(--serif); color: var(--mute); font-variant-numeric: tabular-nums; }
+.bblist li:nth-child(-n+3) .rk { color: var(--acc); }
+.bblist .bi { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.bblist .bt { font-weight: 600; line-height: 1.4; }
+.bblist .ba { font-size: 12.5px; color: var(--sub); }
+.bblist .en { display: block; color: var(--sat); margin-top: 1px; }
+.bblist .en em { font-style: normal; font-weight: 700; margin-right: 4px; font-size: 11px; }
+.bblist .gtag { font-style: normal; font-size: 11px; font-weight: 700; color: var(--acc); background: var(--soft); border-radius: 5px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+.bblist .bm { flex: none; display: flex; align-items: center; gap: 8px; }
+.bblist .vt { font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; min-width: 26px; text-align: right; }
+.bblist .rd { font-style: normal; font-size: 12px; font-weight: 700; color: var(--acc); background: var(--soft); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.bblist .rg { font-style: normal; font-size: 12px; font-weight: 700; color: var(--sat); white-space: nowrap; }
+.bblist li.done .bt { color: var(--sub); }

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CHILD_NAME, SUBJECTS, type Book, type MonthlyReport, type Scrap, type StudyLog, type SubjectEntry, type SubjectKey } from "@/lib/types";
+import { CHILD_NAME, SUBJECTS, type BestBook, type Book, type MonthlyReport, type Scrap, type StudyLog, type SubjectEntry, type SubjectKey } from "@/lib/types";
 import Reports from "@/components/Reports";
 import Books from "@/components/Books";
 import Scraps from "@/components/Scraps";
+import BestBooks from "@/components/BestBooks";
 
 /* ───────── 날짜 도우미 (기기 시간대 기준) ───────── */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -34,6 +35,12 @@ const hasContent = (l?: StudyLog) =>
     Object.values(l.subjects ?? {}).some((e) => e && (e.skip || (e.min ?? 0) > 0 || !!e.text?.trim())));
 
 const ENG = SUBJECTS.filter((s) => s.english);
+/* 지금 학년에 맞는 베스트 목록 (2026학년도 중2 기준, 3월에 학년이 바뀜) */
+const currentGroup = (d: Date) => {
+  const sy = d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1;
+  const g = sy - 2026 + 8; // 8 = 중2
+  return g >= 9 ? "중3 이상" : g >= 7 ? "중등" : g >= 1 ? `초${g}` : "5~7세";
+};
 const NON = SUBJECTS.filter((s) => !s.english);
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -47,6 +54,7 @@ export default function StudyNote({
   initialReports,
   initialBooks,
   initialScraps,
+  initialBest,
 }: {
   userId: string;
   email: string;
@@ -56,6 +64,7 @@ export default function StudyNote({
   initialReports: MonthlyReport[];
   initialBooks: Book[];
   initialScraps: Scrap[];
+  initialBest: BestBook[];
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [logs, setLogs] = useState<Record<string, StudyLog>>(() =>
@@ -66,7 +75,7 @@ export default function StudyNote({
   const [month, setMonth] = useState<Date | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [me, setMe] = useState<{ x: number; y: number } | null>(null);
-  const [tab, setTab] = useState<"portfolio" | "reports" | "books" | "scraps">("portfolio");
+  const [tab, setTab] = useState<"portfolio" | "reports" | "books" | "scraps" | "best">("portfolio");
   const [books, setBooks] = useState<Book[]>(initialBooks);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const latest = useRef(logs);
@@ -80,7 +89,7 @@ export default function StudyNote({
     setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
     try {
       const t = localStorage.getItem("sn-tab");
-      if (t === "reports" || t === "books" || t === "scraps") setTab(t);
+      if (t === "reports" || t === "books" || t === "scraps" || t === "best") setTab(t);
     } catch {}
   }, []);
 
@@ -256,6 +265,7 @@ export default function StudyNote({
               ["reports", "한달진행기록"],
               ["books", "읽은책목록"],
               ["scraps", "스크랩"],
+              ["best", "베스트한글책"],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -276,6 +286,8 @@ export default function StudyNote({
 
         {tab === "reports" ? (
           <Reports supabase={supabase} userId={userId} logs={logs} books={books} initialReports={initialReports} today={today} />
+        ) : tab === "best" ? (
+          <BestBooks best={initialBest} books={books} defaultGrp={currentGroup(todayD)} />
         ) : tab === "scraps" ? (
           <Scraps supabase={supabase} userId={userId} initialScraps={initialScraps} />
         ) : tab === "books" ? (

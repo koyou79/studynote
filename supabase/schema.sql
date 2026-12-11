@@ -129,3 +129,30 @@ create policy "own scraps select" on public.scraps for select to authenticated u
 create policy "own scraps insert" on public.scraps for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "own scraps update" on public.scraps for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "own scraps delete" on public.scraps for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- 베스트한글책 (학년별 추천 목록)
+create table if not exists public.best_books (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  grp text not null check (char_length(grp) <= 20),
+  grp_order smallint not null default 0,
+  rank integer not null,
+  level text check (level is null or char_length(level) <= 10),
+  title text not null check (char_length(title) between 1 and 300),
+  author text check (author is null or char_length(author) <= 200),
+  votes integer,
+  en_level text check (en_level is null or char_length(en_level) <= 10),
+  en_title text check (en_title is null or char_length(en_title) <= 300),
+  created_at timestamptz not null default now(),
+  unique (user_id, grp, rank)
+);
+create index if not exists best_books_user_idx on public.best_books (user_id, grp_order, rank);
+alter table public.best_books enable row level security;
+drop policy if exists "own best select" on public.best_books;
+drop policy if exists "own best insert" on public.best_books;
+drop policy if exists "own best update" on public.best_books;
+drop policy if exists "own best delete" on public.best_books;
+create policy "own best select" on public.best_books for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own best insert" on public.best_books for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own best update" on public.best_books for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own best delete" on public.best_books for delete to authenticated using ((select auth.uid()) = user_id);
