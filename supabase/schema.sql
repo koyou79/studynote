@@ -106,3 +106,26 @@ create policy "covers update own folder" on storage.objects for update to authen
   using (bucket_id = 'book-covers' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "covers delete own folder" on storage.objects for delete to authenticated
   using (bucket_id = 'book-covers' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- 스크랩
+create table if not exists public.scraps (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  title text not null check (char_length(title) between 1 and 200),
+  source text check (source is null or char_length(source) <= 100),
+  url text check (url is null or char_length(url) <= 2000),
+  body text not null default '' check (char_length(body) <= 100000),
+  category text check (category is null or char_length(category) <= 20),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists scraps_user_idx on public.scraps (user_id, created_at desc);
+alter table public.scraps enable row level security;
+drop policy if exists "own scraps select" on public.scraps;
+drop policy if exists "own scraps insert" on public.scraps;
+drop policy if exists "own scraps update" on public.scraps;
+drop policy if exists "own scraps delete" on public.scraps;
+create policy "own scraps select" on public.scraps for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own scraps insert" on public.scraps for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own scraps update" on public.scraps for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own scraps delete" on public.scraps for delete to authenticated using ((select auth.uid()) = user_id);

@@ -391,3 +391,31 @@ a.tt:hover { text-decoration: underline; text-underline-offset: 3px; text-decora
 .logmin { font-weight: 700; color: var(--acc); font-size: 14px; min-width: 70px; }
 .logrow .quick { margin-left: 0; }
 .bktoast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; white-space: nowrap; animation: up .2s ease-out; }
+
+/* 탭이 많아져서 좁은 화면에서는 옆으로 밀어 보기 */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; white-space: nowrap; }
+
+/* ───── 스크랩 ───── */
+.sq { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--sf); padding: 0 14px; font-size: 16px; color: var(--ink); margin: 4px 0 10px; }
+.sq:focus { outline: none; border-color: var(--acc); }
+.slist { list-style: none; margin: 8px 0 0; padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; background: var(--sf); border: 1px solid var(--line); border-radius: 14px; }
+.slist li { min-width: 0; }
+.slist button { width: 100%; display: flex; align-items: baseline; gap: 6px; padding: 6px 0; text-align: left; font-size: 14.5px; }
+.slist em { font-style: normal; color: var(--mute); flex: none; font-size: 13.5px; }
+.slist .stt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slist button:hover .stt { color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
+.slist i { font-style: normal; color: var(--acc); font-size: 12px; }
+.slist small { flex: none; color: var(--mute); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .slist { grid-template-columns: 1fr; } }
+.ssheet .fld { margin-top: 12px; }
+.ssheet .fld > span { font-size: 14px; font-family: Pretendard, system-ui, sans-serif; color: var(--sub); }
+.ssheet .fld input { height: 42px; }
+.ssheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ssheet textarea.paste { min-height: 150px; }
+.ttlhd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ttlhd em { font-style: normal; font-size: 12.5px; color: var(--acc); }
+.srclink { display: flex; gap: 8px; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid var(--line); color: var(--acc); font-weight: 600; text-decoration: none; font-size: 14.5px; }
+.srclink span { color: var(--sub); font-weight: 400; font-size: 13px; }
+@media (max-width: 520px) { .ssheet .two { grid-template-columns: 1fr; } }

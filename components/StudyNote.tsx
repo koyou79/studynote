@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CHILD_NAME, SUBJECTS, type Book, type MonthlyReport, type StudyLog, type SubjectEntry, type SubjectKey } from "@/lib/types";
+import { CHILD_NAME, SUBJECTS, type Book, type MonthlyReport, type Scrap, type StudyLog, type SubjectEntry, type SubjectKey } from "@/lib/types";
 import Reports from "@/components/Reports";
 import Books from "@/components/Books";
+import Scraps from "@/components/Scraps";
 
 /* ───────── 날짜 도우미 (기기 시간대 기준) ───────── */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -45,6 +46,7 @@ export default function StudyNote({
   initialLogs,
   initialReports,
   initialBooks,
+  initialScraps,
 }: {
   userId: string;
   email: string;
@@ -53,6 +55,7 @@ export default function StudyNote({
   initialLogs: StudyLog[];
   initialReports: MonthlyReport[];
   initialBooks: Book[];
+  initialScraps: Scrap[];
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [logs, setLogs] = useState<Record<string, StudyLog>>(() =>
@@ -63,7 +66,7 @@ export default function StudyNote({
   const [month, setMonth] = useState<Date | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [me, setMe] = useState<{ x: number; y: number } | null>(null);
-  const [tab, setTab] = useState<"portfolio" | "reports" | "books">("portfolio");
+  const [tab, setTab] = useState<"portfolio" | "reports" | "books" | "scraps">("portfolio");
   const [books, setBooks] = useState<Book[]>(initialBooks);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const latest = useRef(logs);
@@ -77,7 +80,7 @@ export default function StudyNote({
     setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
     try {
       const t = localStorage.getItem("sn-tab");
-      if (t === "reports" || t === "books") setTab(t);
+      if (t === "reports" || t === "books" || t === "scraps") setTab(t);
     } catch {}
   }, []);
 
@@ -252,6 +255,7 @@ export default function StudyNote({
               ["portfolio", "포트폴리오"],
               ["reports", "한달진행기록"],
               ["books", "읽은책목록"],
+              ["scraps", "스크랩"],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -272,6 +276,8 @@ export default function StudyNote({
 
         {tab === "reports" ? (
           <Reports supabase={supabase} userId={userId} logs={logs} books={books} initialReports={initialReports} today={today} />
+        ) : tab === "scraps" ? (
+          <Scraps supabase={supabase} userId={userId} initialScraps={initialScraps} />
         ) : tab === "books" ? (
           <Books supabase={supabase} userId={userId} books={books} setBooks={setBooks} today={today} onLog={logReading} />
         ) : (

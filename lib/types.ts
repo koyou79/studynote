@@ -71,3 +71,15 @@ export type BookHit = {
   cover: string | null;
   source: "kakao" | "google" | "openlibrary";
 };
+
+export type Scrap = {
+  id: string;
+  user_id?: string;
+  title: string;
+  source: string | null;
+  url: string | null;
+  body: string;
+  category: string | null;
+  created_at: string;
+  updated_at?: string;
+};
