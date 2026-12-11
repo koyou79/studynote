@@ -16,7 +16,7 @@ export default function Privacy() {
       <h2>1. 수집하는 정보</h2>
       <ul>
         <li>구글 로그인 시 구글이 제공하는 정보: 이메일 주소, 이름, 프로필 사진 주소</li>
-        <li>이용자가 직접 입력한 정보: 날짜별 과목 학습 시간과 내용, 메모, 독서 기록</li>
+        <li>이용자가 직접 입력한 정보: 날짜별 과목 학습 시간과 내용, 메모, 독서 기록, 한달진행기록 글, 읽은 책 목록과 표지 사진</li>
       </ul>
 
       <h2>2. 이용 목적</h2>
@@ -30,6 +30,8 @@ export default function Privacy() {
         <li>Supabase: 로그인과 데이터 저장 (서버 위치: 대한민국 서울)</li>
         <li>Vercel: 웹사이트 운영</li>
         <li>Google: 로그인 인증</li>
+        <li>Kakao·Google 도서 검색: 책 검색 (검색어만 전달, 이용자 정보는 전달하지 않음)</li>
+        <li>Supabase Storage: 직접 올린 책 표지 사진 보관</li>
       </ul>
 
       <h2>5. 안전하게 지키는 방법</h2>
